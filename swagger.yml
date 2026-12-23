@@ -1,0 +1,271 @@
+openapi: 3.0.0
+info:
+  title: COMP2001 ProfileService
+  description: >
+    RESTful API for the ProfileService of the Country Trust Trail Application.
+    Log in with POST /login, then click Authorize and paste the token.
+  version: 1.0.0
+
+servers:
+  - url: /api
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      x-bearerInfoFunc: auth.decode_token
+
+  parameters:
+    user_id:
+      name: user_id
+      in: path
+      required: true
+      description: ID of the user's profile
+      schema:
+        type: integer
+        minimum: 1
+
+  schemas:
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          example: grace@plymouth.ac.uk
+        password:
+          type: string
+          format: password
+
+    ProfileCreate:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          example: TrailWalker99
+
+    ProfileUpdate:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+        bio:
+          type: string
+          maxLength: 500
+        photo_url:
+          type: string
+          maxLength: 500
+          example: https://example.com/photo.jpg
+        date_of_birth:
+          type: string
+          format: date
+          example: "1990-12-09"
+        city:
+          type: string
+          maxLength: 100
+        country:
+          type: string
+          maxLength: 100
+        units:
+          type: string
+          enum: [Metric, Imperial]
+        role:
+          type: string
+          enum: [Member, Admin]
+          description: Admin only
+
+    Activities:
+      type: object
+      required: [activities]
+      properties:
+        activities:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+                example: Hiking
+              skill_level:
+                type: string
+                enum: [Beginner, Intermediate, Advanced]
+                default: Beginner
+
+paths:
+  /health:
+    get:
+      operationId: health.check
+      tags: [Health]
+      summary: Check the API is running
+      responses:
+        "200":
+          description: API is running
+
+  /health/db:
+    get:
+      operationId: health.check_db
+      tags: [Health]
+      summary: Check the API can reach the database
+      responses:
+        "200":
+          description: Database connected
+        "503":
+          description: Database unreachable
+
+  /login:
+    post:
+      operationId: auth.login
+      tags: [Authentication]
+      summary: Log in with the university Authenticator API and receive a token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: Logged in - returns a bearer token
+        "400":
+          description: Missing email or password
+        "401":
+          description: Invalid email or password
+        "503":
+          description: Authenticator API unavailable
+
+  /profiles:
+    post:
+      operationId: profiles.create
+      tags: [Profiles]
+      summary: Create your profile with only a username
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileCreate"
+      responses:
+        "201":
+          description: Profile created
+        "400":
+          description: Invalid input
+        "401":
+          description: Not logged in
+        "409":
+          description: Profile already exists or username taken
+
+  /profiles/{user_id}:
+    parameters:
+      - $ref: "#/components/parameters/user_id"
+    get:
+      operationId: profiles.read_one
+      tags: [Profiles]
+      summary: View a profile with statistics (own profile, or any profile as admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The profile
+        "401":
+          description: Not logged in
+        "403":
+          description: Not your profile
+        "404":
+          description: Profile not found
+    put:
+      operationId: profiles.update
+      tags: [Profiles]
+      summary: Update a profile (own profile, or any profile as admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Profile updated
+        "400":
+          description: Invalid input
+        "401":
+          description: Not logged in
+        "403":
+          description: Not your profile, or not allowed to change role
+        "404":
+          description: Profile not found
+        "409":
+          description: Username taken
+    delete:
+      operationId: profiles.delete
+      tags: [Profiles]
+      summary: Delete a profile and all associated data (own profile, or any as admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Profile deleted
+        "401":
+          description: Not logged in
+        "403":
+          description: Not your profile
+        "404":
+          description: Profile not found
+
+  /profiles/{user_id}/saved-trails:
+    parameters:
+      - $ref: "#/components/parameters/user_id"
+    get:
+      operationId: profiles.read_saved_trails
+      tags: [Profiles]
+      summary: List a user's saved trails
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of saved trails
+        "401":
+          description: Not logged in
+        "403":
+          description: Not your profile
+        "404":
+          description: Profile not found
+
+  /profiles/{user_id}/activities:
+    parameters:
+      - $ref: "#/components/parameters/user_id"
+    put:
+      operationId: profiles.update_activities
+      tags: [Profiles]
+      summary: Replace a user's preferred activities and skill levels
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Activities"
+      responses:
+        "200":
+          description: Activities updated
+        "400":
+          description: Invalid input or unknown activity
+        "401":
+          description: Not logged in
+        "403":
+          description: Not your profile
+        "404":
+          description: Profile not found

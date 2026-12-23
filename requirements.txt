@@ -1,0 +1,12 @@
+connexion[swagger-ui]==2.14.2
+Flask==2.2.5
+Werkzeug==2.2.3
+Flask-SQLAlchemy==3.0.5
+SQLAlchemy==2.0.36
+marshmallow==3.22.0
+flask-marshmallow==0.15.0
+marshmallow-sqlalchemy==0.29.0
+pyodbc==5.2.0
+python-dotenv==1.0.1
+requests==2.32.3
+PyJWT==2.10.1

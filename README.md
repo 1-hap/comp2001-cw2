@@ -7,7 +7,7 @@ ProfileService microservice for the Country Trust **Trail Application**. It mana
 Built with Python (Flask + Connexion), Microsoft SQL Server and Docker.
 
 - **GitHub:** https://github.com/1-hap/comp2001-cw2
-- **Docker image:** `DOCKERHUB_USERNAME/comp2001-cw2:latest`
+- **Docker image:** `hapwa/comp2001-cw2:latest`
 
 ## Features
 
@@ -75,11 +75,11 @@ Settings come from environment variables (or a `.env` file locally, which is nev
 ## Running with Docker
 
 ```
-docker pull DOCKERHUB_USERNAME/comp2001-cw2:latest
-docker run -p 8000:8000 -e DB_USER=your_sql_login -e DB_PASSWORD=your_sql_password DOCKERHUB_USERNAME/comp2001-cw2:latest
+docker pull hapwa/comp2001-cw2:latest
+docker run -p 8000:8000 -e DB_USER=your_sql_login -e DB_PASSWORD=your_sql_password hapwa/comp2001-cw2:latest
 ```
 
-Or with a `.env` file: `docker run -p 8000:8000 --env-file .env DOCKERHUB_USERNAME/comp2001-cw2:latest`
+Or with a `.env` file: `docker run -p 8000:8000 --env-file .env hapwa/comp2001-cw2:latest`
 
 Then open http://localhost:8000/api/ui/. The container must be on the university network (or VPN) to reach the database; `/api/health` works without it.
 

@@ -1,5 +1,7 @@
+import logging
 import os
 import pathlib
+import secrets
 import urllib.parse
 
 import connexion
@@ -16,9 +18,11 @@ load_dotenv(basedir / ".env")
 connex_app = connexion.App(__name__, specification_dir=basedir)
 app = connex_app.app
 
+# The server and database name are not secret, so they have defaults.
+# The username and password must always come from the environment.
 DB_DRIVER = os.environ.get("DB_DRIVER", "ODBC Driver 18 for SQL Server")
-DB_SERVER = os.environ.get("DB_SERVER", "")
-DB_NAME = os.environ.get("DB_NAME", "")
+DB_SERVER = os.environ.get("DB_SERVER", "dist-6-505.uopnet.plymouth.ac.uk")
+DB_NAME = os.environ.get("DB_NAME", "COMP2001_HWasher")
 DB_USER = os.environ.get("DB_USER", "")
 DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
 
@@ -26,11 +30,14 @@ DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
 AUTH_URL = os.environ.get(
     "AUTH_URL", "https://web.socem.plymouth.ac.uk/COMP2001/auth/api/users"
 )
-SECRET_KEY = os.environ.get("SECRET_KEY", "")
 TOKEN_EXPIRY_MINUTES = int(os.environ.get("TOKEN_EXPIRY_MINUTES", "60"))
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
 
 if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is not set - add it to your .env file")
+    # Still start, but with a random key: tokens then stop working
+    # whenever the container restarts, so set SECRET_KEY in real use.
+    SECRET_KEY = secrets.token_hex(32)
+    logging.warning("SECRET_KEY not set - using a temporary random key")
 
 odbc_string = (
     f"DRIVER={{{DB_DRIVER}}};"

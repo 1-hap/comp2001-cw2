@@ -33,6 +33,7 @@ comp2001-cw2/
 ├── swagger.yml         # API definition
 ├── sql/
 │   └── CW2_ProfileService.sql   # Tables, view, stored procedures, trigger, sample data
+├── docs/             # Use case diagram and logical ERD
 ├── tests/
 │   └── test_api.py     # Automated tests (pytest)
 ├── .github/workflows/
@@ -42,6 +43,11 @@ comp2001-cw2/
 ├── requirements-dev.txt
 └── .env.example        # Template for environment variables
 ```
+
+## Design
+
+- [Use case diagram](docs/use_case_diagram.png)
+- [Logical ERD](docs/logical_erd.png)
 
 ## Database
 

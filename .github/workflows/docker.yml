@@ -1,0 +1,69 @@
+name: Test, build and publish Docker image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Run automated tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the ODBC library used by pyodbc
+        run: sudo apt-get update && sudo apt-get install -y unixodbc
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -v
+  docker:
+    name: Build, push and pull the Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/comp2001-cw2
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t comp2001-cw2:local .
+
+      - name: Check the container starts and responds
+        run: |
+          docker run -d --name api -p 8000:8000 comp2001-cw2:local
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/api/health && break; sleep 2; done
+          curl -sf http://localhost:8000/api/health
+          curl -sf -o /dev/null http://localhost:8000/api/ui/
+          docker rm -f api
+
+      - name: Log in to Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push the image to Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        run: |
+          docker tag comp2001-cw2:local "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+
+      - name: Pull the image back from Docker Hub and run it
+        if: env.HAS_DOCKERHUB == 'true'
+        run: |
+          docker rmi "$IMAGE:latest" comp2001-cw2:local
+          docker pull "$IMAGE:latest"
+          docker run -d --name pulled -p 8000:8000 "$IMAGE:latest"
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/api/health && break; sleep 2; done
+          curl -sf http://localhost:8000/api/health
+          docker rm -f pulled
